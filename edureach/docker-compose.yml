@@ -1,0 +1,44 @@
+version: '3.9'
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build: ./backend
+    environment:
+      - PORT=4000
+      - MONGO_URL=mongodb://mongo:27017/edureach
+      - JWT_SECRET=devsecret
+      - CORS_ORIGIN=http://localhost:3000
+      - ML_URL=http://ml:5001
+    ports:
+      - "4000:4000"
+    depends_on:
+      - mongo
+      - ml
+
+  frontend:
+    build: ./frontend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:4000
+      - NEXT_PUBLIC_ML_URL=http://localhost:5001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+      - ml
+
+  ml:
+    build: ./ml
+    environment:
+      - PORT=5001
+    ports:
+      - "5001:5001"
+
+volumes:
+  mongo_data:
